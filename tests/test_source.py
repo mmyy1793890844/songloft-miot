@@ -96,6 +96,39 @@ def main():
             for n in needles:
                 require(n in main_text, f"缺少不变量[{name}]: {n}")
 
+    if ver_tuple(pj["version"]) >= (2026, 12, 29, 15):
+        invariants_2915 = {
+            "语音复活护栏：观测序号与判定": [
+                "getVoiceResumeGuardReason(){",
+                "external-stop-pending",
+                "foreign-media-takeover",
+                "__slVrForeignSeq",
+                "__slVrOwnSeq",
+            ],
+            "语音复活护栏：全部续播入口": [
+                "Skip unmatched smart resume",
+                "Skip non-playback smart resume",
+                "Skip feedback smart resume",
+            ],
+        }
+        for name, needles in invariants_2915.items():
+            for n in needles:
+                require(n in main_text, f"缺少不变量[{name}]: {n}")
+        require(main_text.count("getVoiceResumeGuardReason?.()") == 4,
+                "29.15 四个语音续播排程入口都必须先检查 getVoiceResumeGuardReason")
+
+    if ver_tuple(pj["version"]) >= (2026, 12, 29, 16):
+        invariants_2916 = {
+            "语音复活护栏：播放证据过期": [
+                "stale-play-evidence",
+                "__slVrLastOwnAt=Date.now()",
+                "Date.now()-this.__slVrLastOwnAt>35e3",
+            ],
+        }
+        for name, needles in invariants_2916.items():
+            for n in needles:
+                require(n in main_text, f"缺少不变量[{name}]: {n}")
+
     # 不应包含任何已知的本机凭据明文（凭据只在运行时/系统文件里）
     for bad in ["__REDACTED__", "serverchan_url:", "pass_token\":\""]:
         require(bad not in main_text, "源码疑似包含敏感串: " + bad[:8])

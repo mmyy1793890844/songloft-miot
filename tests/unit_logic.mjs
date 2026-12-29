@@ -99,4 +99,38 @@ const ycFallback = new Function('SL_HOL_CACHE_MAP', 'SL_HOL_CACHE_YEARS', 'Om', 
 );
 eq(ycFallback(new Date(2026, 9, 1))?.name, '内置国庆', 'no remote cache falls back to bundled');
 
-console.log('OK: unit_logic (alias/combo/pickRandomStartIndex/holidayLookup) passed');
+// 29.15 语音恢复前的设备仍在播放护栏
+const guardSrc = extractMethod(src, 'getVoiceResumeGuardReason(){');
+const recordPosSrc = extractMethod(src, 'recordDevicePosition(e){');
+const guardCls = new Function('return ({' + guardSrc + ',' + recordPosSrc + '})')();
+const gstate = {
+  state: 'playing', stopPollMisses: 0, __slVrSeq: 0, __slVrOwnSeq: 0, __slVrForeignSeq: 0,
+  _match: 'ours', matchDeviceStream() { return this._match; },
+};
+eq(guardCls.getVoiceResumeGuardReason.call({ ...gstate, state: 'stopped' }), null, 'not playing -> no guard');
+eq(guardCls.getVoiceResumeGuardReason.call(gstate), null, 'fresh stream no guard');
+guardCls.recordDevicePosition.call(gstate, { status: 1, hasPosition: false });
+eq(guardCls.getVoiceResumeGuardReason.call(gstate), null, 'own playback sample -> allow resume');
+gstate._match = 'foreign';
+guardCls.recordDevicePosition.call(gstate, { status: 1, hasPosition: false });
+eq(guardCls.getVoiceResumeGuardReason.call(gstate), 'foreign-media-takeover', 'foreign takeover blocks resume');
+gstate._match = 'ours';
+guardCls.recordDevicePosition.call(gstate, { status: 1, hasPosition: false });
+eq(guardCls.getVoiceResumeGuardReason.call(gstate), null, 'own stream restored -> allow resume');
+gstate.stopPollMisses = 1;
+eq(guardCls.getVoiceResumeGuardReason.call(gstate), 'external-stop-pending', 'pending external stop blocks resume');
+gstate.stopPollMisses = 0;
+eq(guardCls.getVoiceResumeGuardReason.call({
+  state: 'playing', stopPollMisses: 0, playbackConfirmed: true, streamEvidenceObserved: true,
+  __slVrLastOwnAt: Date.now() - 40000, __slVrOwnSeq: 2, __slVrForeignSeq: 0,
+}), 'stale-play-evidence', 'stale own playback evidence blocks resume');
+eq(guardCls.getVoiceResumeGuardReason.call({
+  state: 'playing', stopPollMisses: 0, playbackConfirmed: true, streamEvidenceObserved: true,
+  __slVrLastOwnAt: Date.now() - 5000, __slVrOwnSeq: 2, __slVrForeignSeq: 0,
+}), null, 'fresh own playback evidence allows resume');
+eq(guardCls.getVoiceResumeGuardReason.call({
+  state: 'playing', stopPollMisses: 0, playbackConfirmed: true, streamEvidenceObserved: false,
+  __slVrLastOwnAt: Date.now() - 40000, __slVrOwnSeq: 0, __slVrForeignSeq: 0,
+}), null, 'blind-idle device without usable evidence stays compatible');
+
+console.log('OK: unit_logic (alias/combo/pickRandomStartIndex/holidayLookup/voiceResumeGuard) passed');
