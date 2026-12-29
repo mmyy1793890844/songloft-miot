@@ -25,7 +25,7 @@ python tests\test_source.py
 
 ## NAS 部署流程（热重载）
 
-1. 备份线上 `<songloft-data>/data/jsplugins/miot/miot.jsplugin.zip` 与 `jsplugins_data/miot/plugin.json` 到 `<backup-dir>/`（带版本号后缀）。
+1. 备份线上 `<songloft-data>/data/jsplugins/miot.jsplugin.zip`（以及需要的 `jsplugins_data/miot/cache/main.jsc*`）到 `<backup-dir>/`（带版本号后缀）。
 2. 覆盖 `miot.jsplugin.zip`，等约 30–35 秒热重载（或 `docker restart songloft` 后等待 10 秒）。
 3. 验证：
    - `/api/v1/jsplugins` 中 `status=active`、`entry_hash` 等于 `dist/build_info.json` 的 `entry_hash`、`error=null`；
