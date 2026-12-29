@@ -36,6 +36,8 @@ def main():
 
     require(pj["version"] == version_line, "VERSION 与 src/plugin.json version 不一致")
     require(pj["entryHash"] == hashlib.sha256(main_bytes).hexdigest(), "entryHash 与 main.js 不一致")
+    require(str(pj.get("updateUrl", "")).startswith("http://127.0.0.1:9/"),
+            "本地补丁分支必须禁用上游自动更新（updateUrl 指向本地不可达地址），避免宿主自动更新覆盖补丁")
 
     node = shutil.which("node")
     if node:

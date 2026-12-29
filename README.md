@@ -49,4 +49,5 @@ python tests\test_source.py
 
 - 源码中不包含任何 NAS/小米/Server酱 凭据；真机脚本只从运行环境或系统文件读取。
 - 上游 `minHostVersion=2.13.14` 高于当前宿主 v2.13.1，当前实测可运行；升级宿主前按 `../宿主版本兼容性核对_20261229.md` 与版本台账的清单核对（上游最新已到 v2.13.17）。
-- `plugin.json` 内的 `zipHash` 是上游发布清单字段（不能自包含当前 zip 的哈希），本地构建产物哈希以 `dist/build_info.json` 的 `zip_sha256` 和 `entry_hash` 为准；宿主加载也是以 `entryHash` 为准。
+- `plugin.json` 内的 `zipHash` 是上游发布清单字段（不能自包含当前 zip 的哈希），本地构建产物哈希以 `dist/build_info.json` 的 `zip_sha256` 和 `entry_hash` 为准；宿主加载也是以 `entryHash` 为主。
+- **29.11 起 `updateUrl` 指向本地不可达地址** `http://127.0.0.1:9/...`，用于阻止宿主自动更新（此前日志出现 `auto-update ... failed=1`，GitHub 一旦可达就会用上游包覆盖本地补丁）。`tests/test_source.py` 已加不变量；需要升级上游时必须人工拉取新上游、重放补丁并按 `../宿主版本兼容性核对_20261229.md` 回归后部署，不能走自动更新。
