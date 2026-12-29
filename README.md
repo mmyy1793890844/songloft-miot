@@ -1,0 +1,51 @@
+# miot-plugin（Songloft 小爱音箱插件本地工程）
+
+本目录是 Songloft 官方插件 `songloft-plugin-miot` 的**本地可维护分支**：上游基线为 `2026.12.23.0`（commit `aaf060e`，tag `v2026.12.23.0`），之后以逐版本 commit/tag 叠加了 29.1～29.10 的修复补丁，避免再直接手改 950 KB 压缩 `main.js`。
+
+## 目录
+
+- `vendor/upstream/`：上游原始 `2026.12.23.0` 的 `main.js`、`plugin.json`、`static/`（只读基线，用于升级时三分比对）。
+- `src/`：当前线上源码（`main.js` 为压缩产物，`plugin.json`、`static/` 与上游相同的 UI 资源）。
+- `tools/build.py`：**唯一构建入口**。做 `node --check` → 更新 `entryHash`/`VERSION` → 打包 `dist/miot.jsplugin.zip` → 写 `dist/build_info.json`。
+- `tests/test_source.py`：自动构建 + 语法检查 + 历史不变量检查 + 调用 Node 单测 + 校验 zip 内容。
+- `tests/unit_logic.mjs`：从真实 `src/main.js` 抽取方法（不复制代码）单测歌单别名、随机指令解析、随机起始排除逻辑。
+- `tools/live_regression.py`：在 NAS 上运行的真机只读自检（health / 插件 / 登录 / 3 台设备在线 / 播放接口）。
+- `dist/`：构建产物（不入库，可随时重建）。
+
+## 常用命令
+
+```powershell
+cd <path-to-repo>
+# 改完 src/main.js 后发布新版本（自动改 plugin.json + VERSION + 打包 + 校验）
+python tools\build.py --version 2026.12.29.11
+python tests\test_source.py
+```
+
+改动规则：每次只做唯一字符串替换并 `assert count == 1`（脚本保留在 `..\_审查_20261229\` 或后续审查目录）；先本地构建/单测通过，再部署到 NAS。
+
+## NAS 部署流程（热重载）
+
+1. 备份线上 `<songloft-data>/data/jsplugins/miot/miot.jsplugin.zip` 与 `jsplugins_data/miot/plugin.json` 到 `<backup-dir>/`（带版本号后缀）。
+2. 覆盖 `miot.jsplugin.zip`，等约 30–35 秒热重载（或 `docker restart songloft` 后等待 10 秒）。
+3. 验证：
+   - `/api/v1/jsplugins` 中 `status=active`、`entry_hash` 等于 `dist/build_info.json` 的 `entry_hash`、`error=null`；
+   - `/api/v1/jsplugin/miot/auth/status` 为 `logged_in=true` 且 `is_valid=true`；
+   - 真机发指令回归（随机起播 / 随机组合指令 / 上一首 / 下一首 / 闹钟）。
+4. 任何容器重启后执行 `/usr/local/sbin/songloft-relogin.sh --check`。
+
+## 版本历史
+
+见 `../版本与补丁台账.md` 与 `git log --oneline --decorate`；每个发布版本均有 `v<版本>` tag。回退：
+`git show v2026.12.29.9:src/main.js > src/main.js` 后按旧版 `plugin.json`/`build_info.json` 重新打包上传。
+
+## 上游升级步骤
+
+1. 解包新上游到 `vendor/upstream/<新版本>/`（保留旧基线）。
+2. 用 `git diff v2026.12.23.0..main -- src/main.js` 的思路对照本分支每个 commit 的改动（`git log --oneline` 含每个修复说明）；新上游若重命名压缩变量，按不变量/功能逐条重新移植。
+3. 更新 `src/static`、`src/plugin.json` 上游字段（保留本地 `version`/`entryHash` 由 build.py 写），核对 `minHostVersion` 与宿主机版本（见台账兼容性记录）。
+4. 单测 + NAS 真机回归 + 备份后部署。
+
+## 备注
+
+- 源码中不包含任何 NAS/小米/Server酱 凭据；真机脚本只从运行环境或系统文件读取。
+- 上游 `minHostVersion=2.13.14` 高于当前宿主 v2.13.1，当前实测可运行；升级宿主前按 `版本与补丁台账.md` 的兼容性清单核对。
