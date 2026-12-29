@@ -86,6 +86,16 @@ def main():
             for n in needles:
                 require(n in main_text, f"缺少不变量[{name}]: {n}")
 
+    if ver_tuple(pj["version"]) >= (2026, 12, 29, 13):
+        invariants_2913 = {
+            "节假日运行时刷新": ["holiday_cache_v1", "[Holiday] 节假日数据已更新", "refreshHolidays()"],
+            "节假日数据源镜像": ["fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/"],
+            "节假日缓存优先查询": ["function yc(a){", "SL_HOL_CACHE_MAP.has(t)", "SL_HOL_CACHE_YEARS&&SL_HOL_CACHE_YEARS.has(a.getFullYear())"],
+        }
+        for name, needles in invariants_2913.items():
+            for n in needles:
+                require(n in main_text, f"缺少不变量[{name}]: {n}")
+
     # 不应包含任何已知的本机凭据明文（凭据只在运行时/系统文件里）
     for bad in ["__REDACTED__", "serverchan_url:", "pass_token\":\""]:
         require(bad not in main_text, "源码疑似包含敏感串: " + bad[:8])

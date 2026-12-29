@@ -80,4 +80,23 @@ seen = new Set();
 for (let n = 0; n < 2000; n++) seen.add(cls.pickRandomStartIndex(songs));
 ok(seen.size > 100, 'random coverage too low: ' + seen.size);
 
-console.log('OK: unit_logic (alias/combo/pickRandomStartIndex) passed');
+// 29.13 节假日运行时缓存查询优先级：远程年份权威 > 内置兜底，缺失年份回退内置
+const ycSrc = extractMethod(src, 'function yc(a){');
+const remoteMap = new Map([['2026-01-01', { date: '2026-01-01', name: '远程元旦', isOffDay: true }]]);
+const bundledMap = new Map([
+  ['2026-10-01', { date: '2026-10-01', name: '内置国庆', isOffDay: true }],
+  ['2027-10-01', { date: '2027-10-01', name: '内置国庆27', isOffDay: true }],
+]);
+const yc = new Function('SL_HOL_CACHE_MAP', 'SL_HOL_CACHE_YEARS', 'Om', 'Lm', 'return ' + ycSrc)(
+  remoteMap, new Set([2026]), () => bundledMap,
+  (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+);
+eq(yc(new Date(2026, 0, 1))?.name, '远程元旦', 'remote overrides bundled');
+eq(yc(new Date(2026, 9, 1)), undefined, 'remote year authoritative: missing date is ordinary day');
+eq(yc(new Date(2027, 9, 1))?.name, '内置国庆27', 'unfetched year falls back to bundled');
+const ycFallback = new Function('SL_HOL_CACHE_MAP', 'SL_HOL_CACHE_YEARS', 'Om', 'Lm', 'return ' + ycSrc)(
+  null, null, () => bundledMap, (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+);
+eq(ycFallback(new Date(2026, 9, 1))?.name, '内置国庆', 'no remote cache falls back to bundled');
+
+console.log('OK: unit_logic (alias/combo/pickRandomStartIndex/holidayLookup) passed');
