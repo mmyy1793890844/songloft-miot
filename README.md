@@ -1,6 +1,6 @@
 # miot-plugin（Songloft 小爱音箱插件本地工程）
 
-本目录是 Songloft 官方插件 `songloft-plugin-miot` 的**本地可维护分支**：上游基线为 `2026.12.23.0`（commit `aaf060e`，tag `v2026.12.23.0`），之后以逐版本 commit/tag 叠加了 29.1～29.10 的修复补丁，避免再直接手改 950 KB 压缩 `main.js`。
+本目录是 Songloft 官方插件 `songloft-plugin-miot` 的**本地可维护分支**：上游基线为 `2026.12.23.0`（commit `aaf060e`，tag `v2026.12.23.0`），之后以逐版本 commit/tag 叠加了 29.1～29.12 的修复补丁（29.12 启用并增强上游内置的定时任务/音乐闹钟：10s tick、错过补播、持久化去重、双跑防重复、失败重试、日志持久化），避免再直接手改 950 KB 压缩 `main.js`。
 
 ## 目录
 
