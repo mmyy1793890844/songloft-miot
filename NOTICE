@@ -1,0 +1,40 @@
+Songloft MIoT 智能音箱插件（增强维护版）
+Copyright (c) 2026 mmyy1793890844 and contributors
+
+This repository is a modified branch based on:
+
+  songloft-plugin-miot
+  https://github.com/songloft-org/songloft-plugin-miot
+  Baseline version: 2026.12.23.0 (commit aaf060e)
+  Author: Songloft Team
+  License: Apache License 2.0
+
+Modification notice (Apache License 2.0, Section 4(b)):
+
+  This branch is independently maintained by mmyy1793890844 and is not an
+  official distribution of the upstream project. It modifies the upstream
+  plugin bundle and manifest to add local enhancements and fixes, including
+  but not limited to:
+
+  - built-in scheduled playback / music alarm enhancements (10s tick,
+    10-minute missed-run catch-up, persistent slot de-duplication, retry,
+    persistent execution logs);
+  - runtime online refresh, caching and bundled fallback for public holiday
+    calendar data (NateScarlet/holiday-cn);
+  - playlist aliases, combined random-playback voice intents, persistent
+    random play history and history-based "previous" in random mode;
+  - voice resume guard to avoid resuming already-stopped or externally
+    controlled playback;
+  - voice command dispatch and playback-path latency optimizations;
+  - account login / token refresh self-healing;
+  - disabled upstream auto-update URL to avoid overwriting local patches;
+  - reproducible build, invariant tests and live read-only regression tooling.
+
+  The original upstream license (Apache License 2.0) applies to this work.
+  See the LICENSE file for the full license text.
+
+Third-party data source:
+
+  Public holiday calendar data is fetched at runtime from
+  NateScarlet/holiday-cn (https://github.com/NateScarlet/holiday-cn).
+  The data itself is not bundled in this repository.

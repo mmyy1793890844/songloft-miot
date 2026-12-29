@@ -130,7 +130,8 @@ def main():
                 require(n in main_text, f"缺少不变量[{name}]: {n}")
 
     # 不应包含任何已知的本机凭据明文（凭据只在运行时/系统文件里）
-    for bad in ["__REDACTED__", "serverchan_url:", "pass_token\":\""]:
+    # 注意：不要在测试源码里写入任何真实凭据字面量，只检查敏感字段形态。
+    for bad in ["serverchan_url:", "pass_token\":\"", "SendKey=", "ghp_", "github_pat_"]:
         require(bad not in main_text, "源码疑似包含敏感串: " + bad[:8])
 
     if not args.skip_build:
