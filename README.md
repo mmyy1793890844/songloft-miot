@@ -216,7 +216,7 @@ python tests/test_source.py
 python tests/test_source.py --skip-build
 ```
 
-构建是**确定性**的：zip 内文件顺序、时间戳与权限固定，相同源码与版本生成相同字节。`build_info.json` 记录版本、`entry_hash`、`zip_sha256`、`zip_size`、`main_size`、`min_host_version` 与 `source_commit`。
+构建尽量保持可复现：zip 内文件顺序、时间戳与权限固定，在相同 Python / zlib 环境下相同源码与版本会生成相同字节（不同 Python 或 zlib 版本的压缩流可能略有差异，但包内文件内容与 `entryHash` 完全一致）。`build_info.json` 记录版本、`entry_hash`、`zip_sha256`、`zip_size`、`main_size`、`min_host_version` 与 `source_commit`。
 
 > `build.py` 当前使用 Git 短 commit 写入 `build_info.json`；发布前建议先提交源码并打 tag，再执行一次 `python tools/build.py` 以确保 `source_commit` 指向发布提交。
 
