@@ -75,6 +75,17 @@ def main():
             for n in needles:
                 require(n in main_text, f"缺少不变量[{name}]: {n}")
 
+    if ver_tuple(pj["version"]) >= (2026, 12, 29, 12):
+        invariants_2912 = {
+            "内置定时增强：持久化去重": ["schedule_runs_v1", "loadRuns()", "saveRuns("],
+            "内置定时增强：双跑去重": ["isAnyTargetPlaying", "目标设备已在播放，跳过本次起播（防重复）", "new qa(E,i,oe)"],
+            "内置定时增强：失败重试": ["attempt<=3", "10 秒后重试"],
+            "内置定时增强：日志持久化": ["r=await t.getScheduleLogs()"],
+        }
+        for name, needles in invariants_2912.items():
+            for n in needles:
+                require(n in main_text, f"缺少不变量[{name}]: {n}")
+
     # 不应包含任何已知的本机凭据明文（凭据只在运行时/系统文件里）
     for bad in ["__REDACTED__", "serverchan_url:", "pass_token\":\""]:
         require(bad not in main_text, "源码疑似包含敏感串: " + bad[:8])
