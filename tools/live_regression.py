@@ -58,18 +58,37 @@ def main():
     chk("auth", a0.get("logged_in") is True and a0.get("is_valid") is True,
         f"logged_in={a0.get('logged_in')} is_valid={a0.get('is_valid')}")
     dev = get(f"/api/v1/jsplugin/miot/mina/devices?account_id={ACCOUNT}")
-    devs = dev.get("data", dev) if isinstance(dev, dict) else dev
-    online = 0
-    if isinstance(devs, list):
-        online = sum(1 for d in devs if d.get("online") is True or d.get("is_online") is True)
-    elif isinstance(devs, dict):
-        lst = devs.get("devices", [])
-        online = sum(1 for d in lst if d.get("online") is True or d.get("is_online") is True)
-    chk("devices online", online == 3, f"online={online}")
+    data = dev.get("data", dev) if isinstance(dev, dict) else dev
+    found = []
+    def walk(x):
+        if isinstance(x, dict):
+            if "device_id" in x or "did" in x or "name" in x and "presence" in str(x):
+                found.append(x)
+            for v in x.values():
+                if isinstance(v, (list, dict)):
+                    walk(v)
+        elif isinstance(x, list):
+            for y in x:
+                walk(y)
+    walk(data)
+    # 去重（同一设备对象可能出现在多个账户包装层）
+    uniq = {}
+    for d in found:
+        k = d.get("device_id") or d.get("did") or d.get("id") or id(d)
+        uniq[k] = d
+    devices = list(uniq.values())
+    online = sum(1 for d in devices if d.get("presence") == "online" or d.get("online") is True or d.get("is_online") is True)
+    chk("devices online", online == 3 and len(devices) == 3, f"online={online} total={len(devices)}")
     ps = get(f"/api/v1/jsplugin/miot/player/status?account_id={ACCOUNT}&device_id={DEVICE}")
     d = ps.get("data") or {}
     chk("player api", ps.get("success") is True,
         f"state={d.get('state')} mode={d.get('play_mode')} index={d.get('current_index')} song={(d.get('current_song') or {}).get('title')}")
+    expected = ""
+    if os.path.exists("/etc/songloft-expected-entry"):
+        expected = open("/etc/songloft-expected-entry").read().strip()
+    if expected:
+        chk("entry hash matches expected", bool(miot and miot.get("entry_hash") == expected),
+            f"got={(miot or {}).get('entry_hash', '')[:16]} expected={expected[:16]}")
     print("RESULT:", "PASS" if not errs else "FAIL " + ",".join(errs))
     return 0 if not errs else 1
 

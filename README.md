@@ -9,7 +9,7 @@
 - `tools/build.py`：**唯一构建入口**。做 `node --check` → 更新 `entryHash`/`VERSION` → 打包 `dist/miot.jsplugin.zip` → 写 `dist/build_info.json`。
 - `tests/test_source.py`：自动构建 + 语法检查 + 历史不变量检查 + 调用 Node 单测 + 校验 zip 内容。
 - `tests/unit_logic.mjs`：从真实 `src/main.js` 抽取方法（不复制代码）单测歌单别名、随机指令解析、随机起始排除逻辑。
-- `tools/live_regression.py`：在 NAS 上运行的真机只读自检（health / 插件 / 登录 / 3 台设备在线 / 播放接口）。
+- `tools/live_regression.py`：在 NAS 上运行的真机只读自检（health / 插件 active / entry_hash 与 `/etc/songloft-expected-entry` 比对 / 登录双 true / 3 台设备 presence=online / 播放接口）。
 - `dist/`：构建产物（不入库，可随时重建）。
 
 ## 常用命令
@@ -48,4 +48,5 @@ python tests\test_source.py
 ## 备注
 
 - 源码中不包含任何 NAS/小米/Server酱 凭据；真机脚本只从运行环境或系统文件读取。
-- 上游 `minHostVersion=2.13.14` 高于当前宿主 v2.13.1，当前实测可运行；升级宿主前按 `版本与补丁台账.md` 的兼容性清单核对。
+- 上游 `minHostVersion=2.13.14` 高于当前宿主 v2.13.1，当前实测可运行；升级宿主前按 `../宿主版本兼容性核对_20261229.md` 与版本台账的清单核对（上游最新已到 v2.13.17）。
+- `plugin.json` 内的 `zipHash` 是上游发布清单字段（不能自包含当前 zip 的哈希），本地构建产物哈希以 `dist/build_info.json` 的 `zip_sha256` 和 `entry_hash` 为准；宿主加载也是以 `entryHash` 为准。
